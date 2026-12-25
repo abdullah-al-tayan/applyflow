@@ -1,5 +1,7 @@
 # ApplyFlow
 
+**Live Interactive Demo:** https://abdullah-al-tayan.github.io/applyflow/
+
 Lightweight Python + SQLite command-line job application tracker and domain deduplicator, inspired by a prototype built during Codex Community Build: Vienna (TU Wien).
 
 It helps prevent duplicate outreach to the same company domain, tracks application statuses and follow-up dates, and exports clean CSV summaries. Uses only the Python 3.13 standard library (`sqlite3`, `argparse`, `csv`).
