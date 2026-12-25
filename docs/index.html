@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApplyFlow — Interactive Job Tracker &amp; Austrian 20h Helper</title>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #111a2e; --card-2: #17233b; --border: #243352;
+      --text: #e5ecf6; --muted: #93a4c3; --accent: #34d399; --blue: #38bdf8;
+      --warn: #fbbf24; --danger: #f87171; --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at top left, #102a2e 0%, var(--bg) 52%); color: var(--text); min-height: 100vh; padding: 24px 16px 48px; line-height: 1.5; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent); background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3); border-radius: 999px; padding: 3px 10px; margin-bottom: 8px; }
+    h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 14px; max-width: 650px; margin-top: 4px; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    a.btn, button.btn { cursor: pointer; display: inline-flex; align-items: center; padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); background: var(--card-2); color: var(--text); text-decoration: none; }
+    a.btn:hover, button.btn:hover { border-color: var(--accent); }
+    button.btn.primary { background: linear-gradient(135deg, #059669, #0284c7); border-color: transparent; color: #fff; }
+    .top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 860px) { .top-grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .panel h2 { font-size: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    input[type="text"], input[type="date"], select { background: var(--card-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; }
+    .dup-msg { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--card-2); border: 1px solid var(--border); }
+    .dup-hit { border-color: var(--danger); color: var(--danger); background: rgba(248,113,113,0.12); }
+    .dup-ok { border-color: var(--accent); color: var(--accent); background: rgba(52,211,153,0.12); }
+    .meter-bar { height: 10px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin: 10px 0 8px; border: 1px solid var(--border); }
+    .meter-fill { height: 100%; background: var(--accent); transition: width 0.2s ease, background 0.2s ease; }
+    .checklist { font-size: 12.5px; color: var(--muted); padding-left: 18px; margin-top: 8px; }
+    .checklist li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(36,51,82,0.7); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .overdue-tag { display: inline-block; margin-left: 6px; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(248,113,113,0.2); color: var(--danger); font-weight: 700; }
+    .muted { color: var(--muted); font-size: 12px; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="badge">Codex Community Build: Vienna Prototype</div>
+      <h1>ApplyFlow</h1>
+      <p class="sub">Interactive browser job-application tracker with instant domain deduplication, follow-up tracking, CSV export, and an Austrian student 20h/week permit helper. Uses synthetic demo data stored only in your browser.</p>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="btnDemo">Load Synthetic Demo Data</button>
+      <button class="btn" id="btnCsv">Export CSV</button>
+      <a class="btn" href="https://github.com/abdullah-al-tayan/applyflow" target="_blank" rel="noopener">GitHub Repo</a>
+    </div>
+  </header>
+
+  <div class="top-grid">
+    <div class="panel" style="margin-bottom:0">
+      <h2>Instant Duplicate-Domain Checker</h2>
+      <div class="row">
+        <input type="text" id="dupInput" placeholder="Paste career URL or hr@company.at" style="flex:1; min-width:200px" />
+        <button class="btn primary" id="btnCheckDup">Check</button>
+      </div>
+      <div class="dup-msg" id="dupResult">Enter any company URL or recruiting email to check if you already applied to that domain.</div>
+      <p class="muted" style="margin-top:8px">Normalizes <code>https://www.example-tech.at/jobs</code> and <code>hr@example-tech.at</code> to <code>example-tech.at</code>.</p>
+    </div>
+
+    <div class="panel" style="margin-bottom:0">
+      <h2>Austrian Student 20h/Week Helper</h2>
+      <div class="row" style="align-items:center; justify-content:space-between">
+        <label for="hoursSlider" style="font-size:13px">Planned weekly hours: <strong id="hoursVal">20</strong>h / 20h cap</label>
+        <span class="muted" id="hoursStatus" style="color:var(--accent)">Within cap</span>
+      </div>
+      <input type="range" id="hoursSlider" min="0" max="25" step="1" value="20" style="width:100%" />
+      <div class="meter-bar"><div class="meter-fill" id="hoursFill" style="width:100%"></div></div>
+      <ul class="checklist">
+        <li><code>Aufenthaltsbewilligung - Student</code>: up to 20h/week with employer-filed AMS <code>Beschaeftigungsbewilligung</code>.</li>
+        <li>No labor-market test (<code>Arbeitsmarktpruefung</code>) applies up to 20h/week.</li>
+        <li>Work starts only after the AMS permit is issued (plan realistically for 2-6 weeks).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2>Add Application</h2>
+    <div class="row">
+      <input type="text" id="fCompany" placeholder="Company (e.g. Sample Lab AT)" style="flex:1; min-width:160px" />
+      <input type="text" id="fDomain" placeholder="Domain, URL, or email" style="flex:1; min-width:160px" />
+      <input type="text" id="fRole" placeholder="Role (e.g. Working Student QA)" style="flex:1; min-width:170px" />
+      <input type="date" id="fFollowup" title="Follow-up date" />
+      <button class="btn primary" id="btnAdd">Add Row</button>
+    </div>
+    <div class="muted" id="addMsg">Saved locally in browser <code>localStorage</code>. All default rows are synthetic placeholders.</div>
+  </div>
+
+  <div class="panel">
+    <h2>
+      <span>Pipeline</span>
+      <span style="display:flex; gap:8px; align-items:center">
+        <select id="statusFilter">
+          <option value="all">All Statuses</option>
+          <option value="draft">Draft</option>
+          <option value="sent">Sent</option>
+          <option value="interview">Interview</option>
+          <option value="rejected">Rejected</option>
+          <option value="offer">Offer</option>
+        </select>
+        <span class="muted" id="pipeCount">0 rows</span>
+      </span>
+    </h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Company</th><th>Domain</th><th>Role</th><th>Status</th><th>Applied</th><th>Follow-up</th><th></th></tr></thead>
+        <tbody id="pipeBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>Built by Abdullah Al Tayan &middot; Companion CLI in Python 3.13 + SQLite &middot; <a href="https://github.com/abdullah-al-tayan">github.com/abdullah-al-tayan</a></footer>
+</div>
+
+<script>
+const STORAGE_KEY = "applyflow_demo_v1";
+const TODAY = "2026-12-25";
+const DEMO_ROWS = [
+  { id: 1, company: "Example Tech GmbH", domain: "example-tech.at", role: "Working Student IT Support (20h)", status: "interview", applied: "2026-12-10", followup: "2026-12-27" },
+  { id: 2, company: "Sample Bio Lab AT", domain: "sample-biolab.example", role: "Student Assistant Data & QA (15h)", status: "sent", applied: "2026-12-12", followup: "2026-12-22" },
+  { id: 3, company: "Demo Cloud Systems", domain: "demo-cloud.example", role: "Linux Support Intern (20h)", status: "sent", applied: "2026-12-20", followup: "2027-01-07" },
+  { id: 4, company: "Mock Automation AG", domain: "mock-auto.example", role: "AI Prototyping Student (20h)", status: "draft", applied: "2026-12-24", followup: "2027-01-08" }
+];
+
+function normDomain(raw) {
+  let v = (raw || "").trim().toLowerCase();
+  if (v.includes("@") && !v.includes("://")) v = v.split("@").pop();
+  if (v.includes("://")) { try { v = new URL(v).hostname; } catch {} }
+  else v = v.split("/")[0];
+  v = v.split(":")[0].replace(/^\.+|\.+$/g, "");
+  return v.startsWith("www.") ? v.slice(4) : v;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function loadRows() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return DEMO_ROWS.map(r => ({ ...r }));
+}
+
+let rows = loadRows();
+function saveRows() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch {} }
+
+function render() {
+  const sf = document.getElementById("statusFilter").value;
+  const shown = rows.filter(r => sf === "all" || r.status === sf);
+  document.getElementById("pipeCount").textContent = `${shown.length} / ${rows.length} rows`;
+  const body = document.getElementById("pipeBody");
+  if (!shown.length) {
+    body.innerHTML = `<tr><td colspan="7" class="muted">No matching rows.</td></tr>`;
+    return;
+  }
+  body.innerHTML = shown.map(r => {
+    const isDue = r.status === "sent" && r.followup && r.followup <= TODAY;
+    return `<tr>
+      <td><strong>${esc(r.company)}</strong></td>
+      <td><code>${esc(r.domain)}</code></td>
+      <td>${esc(r.role)}</td>
+      <td><select data-id="${r.id}" class="st-sel">
+        ${["draft","sent","interview","rejected","offer"].map(s => `<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}
+      </select></td>
+      <td>${esc(r.applied)}</td>
+      <td>${esc(r.followup || "-")}${isDue ? `<span class="overdue-tag">DUE</span>` : ""}</td>
+      <td><button class="btn" data-del="${r.id}" style="padding:4px 8px;font-size:11px">Remove</button></td>
+    </tr>`;
+  }).join("");
+  body.querySelectorAll(".st-sel").forEach(sel => sel.onchange = () => {
+    const target = rows.find(x => x.id === Number(sel.dataset.id));
+    if (target) { target.status = sel.value; saveRows(); render(); }
+  });
+  body.querySelectorAll("[data-del]").forEach(btn => btn.onclick = () => {
+    rows = rows.filter(x => x.id !== Number(btn.dataset.del)); saveRows(); render();
+  });
+}
+
+document.getElementById("btnCheckDup").onclick = () => {
+  const dom = normDomain(document.getElementById("dupInput").value);
+  const out = document.getElementById("dupResult");
+  out.className = "dup-msg";
+  if (!dom) { out.textContent = "Enter a valid domain, URL, or email address."; return; }
+  const hit = rows.find(r => r.domain === dom);
+  if (hit) {
+    out.classList.add("dup-hit");
+    out.textContent = `Duplicate found: ${hit.company} (${dom}) - status "${hit.status}", applied ${hit.applied}.`;
+  } else {
+    out.classList.add("dup-ok");
+    out.textContent = `Clear: no prior application found for ${dom}.`;
+  }
+};
+
+document.getElementById("btnAdd").onclick = () => {
+  const company = document.getElementById("fCompany").value.trim();
+  const domain = normDomain(document.getElementById("fDomain").value);
+  const role = document.getElementById("fRole").value.trim();
+  const followup = document.getElementById("fFollowup").value || "2027-01-08";
+  const msg = document.getElementById("addMsg");
+  if (!company || !domain || !role) { msg.textContent = "Please fill company, domain, and role."; return; }
+  if (rows.some(r => r.domain === domain)) { msg.textContent = `Blocked duplicate domain: ${domain}.`; return; }
+  const nextId = rows.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+  rows.unshift({ id: nextId, company, domain, role, status: "sent", applied: TODAY, followup });
+  saveRows(); render();
+  document.getElementById("fCompany").value = ""; document.getElementById("fDomain").value = ""; document.getElementById("fRole").value = "";
+  msg.textContent = `Added ${company} (${domain}).`;
+};
+
+document.getElementById("btnDemo").onclick = () => { rows = DEMO_ROWS.map(r => ({ ...r })); saveRows(); render(); };
+document.getElementById("statusFilter").onchange = render;
+document.getElementById("btnCsv").onclick = () => {
+  const header = "company,domain,role,status,applied,followup\n";
+  const body = rows.map(r => [r.company, r.domain, r.role, r.status, r.applied, r.followup].map(v => `"${String(v||"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([header + body + "\n"], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "applyflow_demo_export.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+
+const slider = document.getElementById("hoursSlider");
+slider.oninput = () => {
+  const h = Number(slider.value);
+  document.getElementById("hoursVal").textContent = h;
+  const fill = document.getElementById("hoursFill");
+  fill.style.width = `${Math.min(100, (h / 20) * 100)}%`;
+  const st = document.getElementById("hoursStatus");
+  if (h <= 20) { fill.style.background = "var(--accent)"; st.style.color = "var(--accent)"; st.textContent = "Within 20h legal cap"; }
+  else { fill.style.background = "var(--danger)"; st.style.color = "var(--danger)"; st.textContent = "Exceeds 20h cap (requires AMS labor-market test)"; }
+};
+
+render();
+</script>
+</body>
+</html>
