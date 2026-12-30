@@ -1,63 +1,45 @@
-# ApplyFlow
+# applyflow
 
-**Live Interactive Demo:** https://abdullah-al-tayan.github.io/applyflow/
+Simple SQLite CLI (plus a static browser tracker) for logging job applications without losing track of duplicate domains or follow-up dates. I built it while applying for part-time student jobs in Vienna.
 
-Lightweight Python + SQLite command-line job application tracker and domain deduplicator, inspired by a prototype built during Codex Community Build: Vienna (TU Wien).
+Live browser version: https://abdullah-al-tayan.github.io/applyflow/
 
-It helps prevent duplicate outreach to the same company domain, tracks application statuses and follow-up dates, and exports clean CSV summaries. Uses only the Python 3.13 standard library (`sqlite3`, `argparse`, `csv`).
+## What it does
 
-## Features
+- Normalizes URLs, `www.` prefixes, and email addresses down to bare domains before checking for duplicates.
+- Stores applications, statuses (`draft`, `sent`, `interview`, `rejected`, `offer`, `withdrawn`), follow-up dates, and notes in SQLite.
+- Lists overdue follow-ups (`due-followups`) and computes response and interview rates (`stats`).
+- Exports everything to CSV (`export-csv`).
 
-- SQLite database schema with normalized domain indexing
-- Duplicate-domain check before sending a new application
-- Status updates (`draft`, `sent`, `interview`, `rejected`, `offer`)
-- Follow-up queue query (`due-followups`)
-- CSV export for spreadsheets
+## Quick start
 
-## Schema
-
-```sql
-CREATE TABLE applications (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    company TEXT NOT NULL,
-    domain TEXT NOT NULL,
-    role TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'sent',
-    applied_date TEXT NOT NULL,
-    followup_date TEXT,
-    contact_email TEXT,
-    notes TEXT
-);
-```
-
-## Quick Start
-
-Requires Python 3.10 or newer. No external packages required.
+Requires Python 3.10 or newer. No external packages needed.
 
 ```bash
-python src/applyflow.py --db applyflow.db init
-
-python src/applyflow.py --db applyflow.db add \
-  --company "Example Tech GmbH" \
-  --domain "example-tech.at" \
-  --role "Working Student IT Support (20h)" \
-  --applied-date 2026-12-24 \
-  --followup-date 2027-01-07 \
-  --contact-email "jobs@example-tech.at"
-
-python src/applyflow.py --db applyflow.db check-domain "https://www.example-tech.at/careers"
-python src/applyflow.py --db applyflow.db list
-python src/applyflow.py --db applyflow.db due-followups --as-of 2027-01-08
-python src/applyflow.py --db applyflow.db update-status 1 interview --notes "Phone screen scheduled"
-python src/applyflow.py --db applyflow.db export-csv applications_export.csv
+python3 src/applyflow.py --db jobs.db init
+python3 src/applyflow.py --db jobs.db add --company "Example GmbH" --domain "jobs@example.at" --role "IT Working Student" --followup-date 2027-01-10
+python3 src/applyflow.py --db jobs.db check-domain https://www.example.at/careers
+python3 src/applyflow.py --db jobs.db stats
+python3 src/applyflow.py --db jobs.db export-csv jobs.csv
 ```
 
-## Tests
+## Project layout
+
+- `src/applyflow_pkg/db.py`: SQLite schema and connection helpers.
+- `src/applyflow_pkg/dedup.py`: domain normalization and duplicate checks.
+- `src/applyflow_pkg/reports.py`: listing, follow-up queries, status summary, and CSV export.
+- `src/applyflow_pkg/cli.py`: CRUD commands and `argparse` CLI.
+- `src/applyflow.py`: compatibility entry point.
+- `docs/index.html`: static browser version hosted on GitHub Pages.
+- `tests/test_applyflow.py`: `unittest` suite.
+
+## Running tests
 
 ```bash
-python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 ```
 
-## Privacy Note
+## Known limitations
 
-All examples in this repository use synthetic placeholder names (`Example Tech GmbH`, `Sample Lab AT`). Never commit personal databases, private notes, or employer correspondence.
+- Subdomains such as `careers.example.com` and `example.com` are currently treated as distinct domains during deduplication.
+- The browser demo uses `localStorage` and does not sync automatically with the local SQLite database.
